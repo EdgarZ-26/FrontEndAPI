@@ -1,0 +1,609 @@
+<div class="pagina-tickets">
+
+  <!-- Encabezado -->
+  <header class="encabezado">
+    <div class="encabezado-contenido">
+      <span class="etiqueta-superior">
+        Sistema de soporte
+      </span>
+
+      <h1>Gestión de incidencias</h1>
+
+      <p>
+        Registra, consulta, actualiza y elimina
+        incidencias desde una sola pantalla.
+      </p>
+    </div>
+
+    <div class="resumen-tickets">
+      <div class="resumen-item">
+        <strong>{{ totalTickets }}</strong>
+        <span>Total</span>
+      </div>
+
+      <div class="resumen-item">
+        <strong>{{ ticketsPendientes }}</strong>
+        <span>Pendientes</span>
+      </div>
+
+      <div class="resumen-item">
+        <strong>{{ ticketsEnProceso }}</strong>
+        <span>En proceso</span>
+      </div>
+
+      <div class="resumen-item">
+        <strong>{{ ticketsResueltos }}</strong>
+        <span>Finalizados</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mensaje de éxito -->
+  <div
+    *ngIf="mensajeExito"
+    class="mensaje mensaje-exito"
+    role="alert"
+  >
+    <span class="mensaje-icono">✓</span>
+
+    <span>{{ mensajeExito }}</span>
+
+    <button
+      type="button"
+      aria-label="Cerrar mensaje"
+      (click)="mensajeExito = ''"
+    >
+      ×
+    </button>
+  </div>
+
+  <!-- Mensaje de error -->
+  <div
+    *ngIf="mensajeError"
+    class="mensaje mensaje-error"
+    role="alert"
+  >
+    <span class="mensaje-icono">!</span>
+
+    <span>{{ mensajeError }}</span>
+
+    <button
+      type="button"
+      aria-label="Cerrar mensaje"
+      (click)="mensajeError = ''"
+    >
+      ×
+    </button>
+  </div>
+
+  <main class="contenido-principal">
+
+    <!-- Formulario -->
+    <section
+      class="tarjeta formulario-tarjeta"
+      id="ticket-formulario"
+    >
+      <div class="tarjeta-encabezado">
+        <div>
+          <span class="subtitulo">
+            {{
+              modoEdicion
+                ? 'Modificar incidencia'
+                : 'Nuevo registro'
+            }}
+          </span>
+
+          <h2>
+            {{
+              modoEdicion
+                ? 'Editar ticket #' + ticket.id
+                : 'Crear ticket'
+            }}
+          </h2>
+
+          <p>
+            {{
+              modoEdicion
+                ? 'Actualiza los datos y el estado del ticket.'
+                : 'Completa los datos de la incidencia.'
+            }}
+          </p>
+        </div>
+
+        <div
+          class="icono-formulario"
+          [class.icono-edicion]="modoEdicion"
+        >
+          {{ modoEdicion ? '✎' : '+' }}
+        </div>
+      </div>
+
+      <form
+        #ticketForm="ngForm"
+        class="formulario"
+        novalidate
+        (ngSubmit)="guardarTicket(ticketForm)"
+      >
+
+        <!-- Título -->
+        <div class="campo">
+          <label for="titulo">
+            Título
+            <span class="obligatorio">*</span>
+          </label>
+
+          <input
+            id="titulo"
+            name="titulo"
+            type="text"
+            class="control"
+            placeholder="Ejemplo: Computador sin acceso a internet"
+            [(ngModel)]="ticket.titulo"
+            #titulo="ngModel"
+            maxlength="100"
+            required
+          />
+
+          <small
+            class="campo-error"
+            *ngIf="
+              titulo.invalid &&
+              (titulo.touched || ticketForm.submitted)
+            "
+          >
+            El título es obligatorio.
+          </small>
+        </div>
+
+        <div class="fila-campos">
+
+          <!-- Categoría -->
+          <div class="campo">
+            <label for="categoria">
+              Categoría
+              <span class="obligatorio">*</span>
+            </label>
+
+            <select
+              id="categoria"
+              name="categoria"
+              class="control"
+              [(ngModel)]="ticket.categoria"
+              #categoria="ngModel"
+              required
+            >
+              <option
+                value=""
+                disabled
+              >
+                Selecciona una categoría
+              </option>
+
+              <option value="RED">
+                Red
+              </option>
+
+              <option value="HARDWARE">
+                Hardware
+              </option>
+
+              <option value="SOFTWARE">
+                Software
+              </option>
+            </select>
+
+            <small
+              class="campo-error"
+              *ngIf="
+                categoria.invalid &&
+                (
+                  categoria.touched ||
+                  ticketForm.submitted
+                )
+              "
+            >
+              Selecciona una categoría.
+            </small>
+          </div>
+
+          <!-- Prioridad -->
+          <div class="campo">
+            <label for="prioridad">
+              Prioridad
+              <span class="obligatorio">*</span>
+            </label>
+
+            <select
+              id="prioridad"
+              name="prioridad"
+              class="control"
+              [(ngModel)]="ticket.prioridad"
+              #prioridad="ngModel"
+              required
+            >
+              <option
+                value=""
+                disabled
+              >
+                Selecciona una prioridad
+              </option>
+
+              <option value="BAJA">
+                Baja
+              </option>
+
+              <option value="MEDIA">
+                Media
+              </option>
+
+              <option value="ALTA">
+                Alta
+              </option>
+            </select>
+
+            <small
+              class="campo-error"
+              *ngIf="
+                prioridad.invalid &&
+                (
+                  prioridad.touched ||
+                  ticketForm.submitted
+                )
+              "
+            >
+              Selecciona una prioridad.
+            </small>
+          </div>
+        </div>
+
+        <!-- Estado: solamente al editar -->
+        <div
+          class="campo editor-estado"
+          *ngIf="modoEdicion"
+        >
+          <div class="editor-estado-encabezado">
+            <div>
+              <label for="estado">
+                Estado del ticket
+              </label>
+
+              <p>
+                El estado solamente puede cambiarse
+                durante la edición.
+              </p>
+            </div>
+
+            <span
+              class="insignia"
+              [ngClass]="getEstadoClass(ticket.estado)"
+            >
+              {{ formatearEstado(ticket.estado) }}
+            </span>
+          </div>
+
+          <select
+            id="estado"
+            name="estado"
+            class="control"
+            [(ngModel)]="ticket.estado"
+            required
+          >
+            <option value="PENDIENTE">
+              Pendiente
+            </option>
+
+            <option value="EN_PROCESO">
+              En proceso
+            </option>
+
+            <option value="RESUELTO">
+              Resuelto
+            </option>
+
+            <option value="CERRADO">
+              Cerrado
+            </option>
+          </select>
+        </div>
+
+        <!-- Descripción -->
+        <div class="campo">
+          <div class="label-descripcion">
+            <label for="descripcion">
+              Descripción
+              <span class="obligatorio">*</span>
+            </label>
+
+            <span>
+              {{ ticket.descripcion.length }}/500
+            </span>
+          </div>
+
+          <textarea
+            id="descripcion"
+            name="descripcion"
+            class="control area-texto"
+            placeholder="Describe detalladamente la incidencia..."
+            [(ngModel)]="ticket.descripcion"
+            #descripcion="ngModel"
+            rows="5"
+            maxlength="500"
+            required
+          ></textarea>
+
+          <small
+            class="campo-error"
+            *ngIf="
+              descripcion.invalid &&
+              (
+                descripcion.touched ||
+                ticketForm.submitted
+              )
+            "
+          >
+            La descripción es obligatoria.
+          </small>
+        </div>
+
+        <!-- Información del estado inicial -->
+        <div
+          class="informacion-estado"
+          *ngIf="!modoEdicion"
+        >
+          <span>i</span>
+
+          <div>
+            <strong>
+              Estado inicial: Pendiente
+            </strong>
+
+            <p>
+              El estado podrá modificarse posteriormente
+              desde la opción Editar.
+            </p>
+          </div>
+        </div>
+
+        <!-- Botones -->
+        <div class="acciones-formulario">
+          <button
+            type="submit"
+            class="boton boton-principal"
+            [disabled]="isLoading"
+          >
+            <span
+              class="spinner"
+              *ngIf="isLoading"
+            ></span>
+
+            {{
+              isLoading
+                ? 'Procesando...'
+                : modoEdicion
+                  ? 'Guardar cambios'
+                  : 'Crear ticket'
+            }}
+          </button>
+
+          <button
+            type="button"
+            class="boton boton-secundario"
+            *ngIf="modoEdicion"
+            [disabled]="isLoading"
+            (click)="resetearFormulario(ticketForm)"
+          >
+            Cancelar edición
+          </button>
+
+          <button
+            type="button"
+            class="boton boton-limpiar"
+            *ngIf="!modoEdicion"
+            [disabled]="isLoading"
+            (click)="resetearFormulario(ticketForm)"
+          >
+            Limpiar
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Lista -->
+    <section class="tarjeta lista-tarjeta">
+      <div class="tarjeta-encabezado lista-encabezado">
+        <div>
+          <span class="subtitulo">
+            Base de datos
+          </span>
+
+          <h2>Tickets registrados</h2>
+
+          <p>
+            Consulta y administra las incidencias existentes.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="boton boton-actualizar"
+          [disabled]="cargandoLista"
+          (click)="cargarTickets()"
+        >
+          <span [class.girando]="cargandoLista">
+            ↻
+          </span>
+
+          Actualizar
+        </button>
+      </div>
+
+      <!-- Cargando -->
+      <div
+        class="estado-lista"
+        *ngIf="cargandoLista"
+      >
+        <span class="loader"></span>
+
+        <p>
+          Cargando tickets desde la base de datos...
+        </p>
+      </div>
+
+      <!-- Sin tickets -->
+      <div
+        class="estado-vacio"
+        *ngIf="
+          !cargandoLista &&
+          listaTickets.length === 0
+        "
+      >
+        <div class="estado-vacio-icono">
+          ☷
+        </div>
+
+        <h3>No hay tickets registrados</h3>
+
+        <p>
+          Los nuevos tickets aparecerán en esta sección.
+        </p>
+      </div>
+
+      <!-- Tabla -->
+      <div
+        class="contenedor-tabla"
+        *ngIf="
+          !cargandoLista &&
+          listaTickets.length > 0
+        "
+      >
+        <table class="tabla-tickets">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Incidencia</th>
+              <th>Categoría</th>
+              <th>Prioridad</th>
+              <th>Estado</th>
+              <th class="columna-acciones">
+                Acciones
+              </th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr *ngFor="let item of listaTickets">
+
+              <!-- ID -->
+              <td data-label="ID">
+                <span
+                  class="ticket-id"
+                  *ngIf="
+                    item.id !== undefined;
+                    else ticketSinId
+                  "
+                >
+                  #{{ item.id }}
+                </span>
+
+                <ng-template #ticketSinId>
+                  <span class="sin-id">
+                    Sin ID
+                  </span>
+                </ng-template>
+              </td>
+
+              <!-- Incidencia -->
+              <td data-label="Incidencia">
+                <div class="informacion-ticket">
+                  <strong>
+                    {{ item.titulo }}
+                  </strong>
+
+                  <span [title]="item.descripcion">
+                    {{ item.descripcion }}
+                  </span>
+                </div>
+              </td>
+
+              <!-- Categoría -->
+              <td data-label="Categoría">
+                <span class="categoria">
+                  {{ formatearCategoria(item.categoria) }}
+                </span>
+              </td>
+
+              <!-- Prioridad -->
+              <td data-label="Prioridad">
+                <span
+                  class="insignia"
+                  [ngClass]="
+                    getPrioridadClass(item.prioridad)
+                  "
+                >
+                  {{ item.prioridad }}
+                </span>
+              </td>
+
+              <!-- Estado -->
+              <td data-label="Estado">
+                <span
+                  class="insignia"
+                  [ngClass]="
+                    getEstadoClass(item.estado)
+                  "
+                >
+                  {{ formatearEstado(item.estado) }}
+                </span>
+              </td>
+
+              <!-- Acciones -->
+              <td
+                data-label="Acciones"
+                class="columna-acciones"
+              >
+                <div class="acciones-tabla">
+
+                  <button
+                    type="button"
+                    class="boton-accion boton-editar"
+                    [disabled]="
+                      item.id === undefined ||
+                      eliminandoId === item.id
+                    "
+                    (click)="editarTicket(item)"
+                  >
+                    <span>✎</span>
+                    Editar
+                  </button>
+
+                  <button
+                    type="button"
+                    class="boton-accion boton-eliminar"
+                    [disabled]="
+                      item.id === undefined ||
+                      eliminandoId === item.id
+                    "
+                    (click)="eliminarTicket(item.id)"
+                  >
+                    <span
+                      class="spinner spinner-pequeno"
+                      *ngIf="eliminandoId === item.id"
+                    ></span>
+
+                    <span
+                      *ngIf="eliminandoId !== item.id"
+                    >
+                      ×
+                    </span>
+
+                    Eliminar
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
